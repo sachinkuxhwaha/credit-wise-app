@@ -1,0 +1,148 @@
+@import url("https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700;12..96,800&display=swap");
+@import "tailwindcss";
+
+/* Palette: cream paper, deep teal ink, sunshine yellow and friends */
+@theme {
+  --font-sans: "Bricolage Grotesque", system-ui, -apple-system, sans-serif;
+
+  --color-cream: #fbf4e2;
+  --color-paper: #fffcf3;
+  --color-ink: #14302f;
+  --color-lagoon: #0b6e6a;
+  --color-mint: #bfe6d6;
+  --color-sun: #ffc531;
+  --color-butter: #ffe79a;
+  --color-poppy: #f25c3b;
+  --color-blush: #ffc6b8;
+  --color-sky: #bfe0f2;
+  --color-lilac: #d8ccf5;
+
+  --shadow-hard: 4px 4px 0 0 #14302f;
+  --shadow-hard-sm: 2px 2px 0 0 #14302f;
+}
+
+:root {
+  color-scheme: light;
+}
+
+body {
+  margin: 0;
+  background-color: var(--color-cream);
+  background-image: radial-gradient(rgba(20, 48, 47, 0.09) 1.2px, transparent 1.2px);
+  background-size: 22px 22px;
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: var(--color-sun);
+  color: var(--color-ink);
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-lagoon);
+  outline-offset: 2px;
+}
+
+/* Range slider: the coloured track is set inline per slider */
+input[type="range"].slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 14px;
+  border-radius: 999px;
+  border: 2px solid var(--color-ink);
+  cursor: pointer;
+}
+
+input[type="range"].slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--color-sun);
+  border: 3px solid var(--color-ink);
+  box-shadow: 2px 2px 0 0 var(--color-ink);
+  transition: transform 0.15s ease;
+}
+
+input[type="range"].slider::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--color-sun);
+  border: 3px solid var(--color-ink);
+  box-shadow: 2px 2px 0 0 var(--color-ink);
+}
+
+input[type="range"].slider:hover::-webkit-slider-thumb,
+input[type="range"].slider:active::-webkit-slider-thumb {
+  transform: scale(1.12);
+}
+
+/* Hide native number spinners; we draw our own steppers */
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+input[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.rise {
+  animation: rise 0.45s ease both;
+}
+
+@keyframes heartbeat {
+
+  0%,
+  60%,
+  100% {
+    transform: scale(1);
+  }
+
+  15% {
+    transform: scale(1.25);
+  }
+
+  30% {
+    transform: scale(1);
+  }
+
+  42% {
+    transform: scale(1.15);
+  }
+}
+
+.heartbeat {
+  animation: heartbeat 1.8s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  .rise,
+  .heartbeat {
+    animation: none;
+  }
+
+  * {
+    transition: none !important;
+  }
+}
