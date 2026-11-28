@@ -45,6 +45,12 @@ body {
   outline-offset: 2px;
 }
 
+/* Prevent rectangular inner outline inside rounded input wrappers */
+.input-shell input:focus-visible,
+.input-shell select:focus-visible {
+  outline: none;
+}
+
 /* Range slider: the coloured track is set inline per slider */
 input[type="range"].slider {
   -webkit-appearance: none;
@@ -110,6 +116,20 @@ input[type="number"] {
   animation: rise 0.45s ease both;
 }
 
+@keyframes slideInRight {
+  from {
+    transform: translateX(100%);
+  }
+
+  to {
+    transform: translateX(0);
+  }
+}
+
+.drawer-in {
+  animation: slideInRight 0.25s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
 @keyframes heartbeat {
 
   0%,
@@ -138,7 +158,8 @@ input[type="number"] {
 @media (prefers-reduced-motion: reduce) {
 
   .rise,
-  .heartbeat {
+  .heartbeat,
+  .drawer-in {
     animation: none;
   }
 

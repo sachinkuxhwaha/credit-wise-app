@@ -13,6 +13,9 @@ import {
   Gauge as GaugeIcon,
   Brain,
   Heart,
+  Menu,
+  X,
+  ExternalLink,
 } from "lucide-react";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
@@ -40,9 +43,9 @@ const INITIAL_FORM = {
 
 const ASSUMED_APR = 0.09; // illustrative rate for the live payment estimate
 
-// Update your name and profile links here
 const PROFILE = {
-  name: "Sachin Kuchwaha",
+  name: "Sachin Kushwaha",
+  role: "Full-Stack & ML Developer",
   links: {
     github: "https://github.com/sachinkuxhwaha",
     x: "https://x.com/sachinkuxhwaha",
@@ -58,19 +61,49 @@ export default function App() {
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [drawerOpen, setDrawerOpen] = useState(false);
 
   const set = (name, value) => setFormData((p) => ({ ...p, [name]: value }));
-  const setNum = (name, value) => set(name, value === "" ? 0 : Number(value));
+
+  // Allow empty string while typing so users can backspace completely without a leading 0
+  const setNum = (name, rawValue) => {
+    if (rawValue === "") {
+      set(name, "");
+      return;
+    }
+    const cleaned = rawValue.replace(/^0+(?=\d)/, "");
+    const parsed = Number(cleaned);
+    if (!Number.isNaN(parsed) && parsed >= 0) {
+      set(name, parsed);
+    }
+  };
+
+  // Convert any empty string field back to 0 when leaving the input
+  const normalizeNumOnBlur = (name) => {
+    if (formData[name] === "" || formData[name] === null) {
+      set(name, 0);
+    }
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
     setError("");
+
+    const payload = {
+      ...formData,
+      Applicant_Income: Number(formData.Applicant_Income) || 0,
+      Coapplicant_Income: Number(formData.Coapplicant_Income) || 0,
+      Savings: Number(formData.Savings) || 0,
+      Collateral_Value: Number(formData.Collateral_Value) || 0,
+      Loan_Amount: Number(formData.Loan_Amount) || 0,
+    };
+
     try {
       const response = await fetch(`${API_URL}/predict`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(formData),
+        body: JSON.stringify(payload),
       });
       if (!response.ok)
         throw new Error("Failed to get prediction from server.");
@@ -91,16 +124,20 @@ export default function App() {
   // Live indicators: update instantly as the form changes
   const ind = useMemo(() => {
     const f = formData;
-    const income = f.Applicant_Income + f.Coapplicant_Income;
+    const appInc = Number(f.Applicant_Income) || 0;
+    const coInc = Number(f.Coapplicant_Income) || 0;
+    const loanAmt = Number(f.Loan_Amount) || 0;
+    const collat = Number(f.Collateral_Value) || 0;
+
+    const income = appInc + coInc;
     const r = ASSUMED_APR / 12;
     const n = Math.max(f.Loan_Term, 1);
     const emi =
-      f.Loan_Amount > 0
-        ? (f.Loan_Amount * r * Math.pow(1 + r, n)) / (Math.pow(1 + r, n) - 1)
+      loanAmt > 0
+        ? (loanAmt * r * Math.pow(1 + r, n)) / (Math.pow(1 + r, n) - 1)
         : 0;
     const burden = income > 0 ? emi / income : null;
-    const coverage =
-      f.Loan_Amount > 0 ? f.Collateral_Value / f.Loan_Amount : null;
+    const coverage = loanAmt > 0 ? collat / loanAmt : null;
     const pct = Math.round(f.DTI_Ratio * 100);
     return {
       emi,
@@ -137,13 +174,13 @@ export default function App() {
     <div className="min-h-screen">
       {/* Header */}
       <header className="sticky top-0 z-20 border-b-2 border-ink bg-cream/95 backdrop-blur">
-        <div className="max-w-7xl mx-auto px-6 py-3.5 flex items-center justify-between">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-xl bg-sun border-2 border-ink shadow-hard-sm flex items-center justify-center">
+            <div className="w-11 h-11 rounded-xl bg-sun border-2 border-ink shadow-hard-sm flex items-center justify-center shrink-0">
               <ShieldCheck className="w-6 h-6 text-lagoon" strokeWidth={2.5} />
             </div>
             <div>
-              <h1 className="text-xl font-extrabold tracking-tight leading-tight">
+              <h1 className="text-lg sm:text-xl font-extrabold tracking-tight leading-tight">
                 CreditWise AI
               </h1>
               <p className="hidden xl:block text-xs text-ink/70">
@@ -151,21 +188,120 @@ export default function App() {
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-3">
+
+          <div className="flex items-center gap-2.5 sm:gap-3">
+            {/* Desktop Creator Bar */}
             <Credit />
+
+            {/* Reset Button */}
             <button
               type="button"
               onClick={handleReset}
-              className="group flex items-center gap-2 text-sm font-bold bg-paper hover:bg-butter px-4 py-2 rounded-xl border-2 border-ink shadow-hard-sm active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition cursor-pointer"
+              className="group flex items-center gap-2 text-sm font-bold bg-paper hover:bg-butter px-3.5 sm:px-4 py-2 rounded-xl border-2 border-ink shadow-hard-sm active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition cursor-pointer"
             >
               <RotateCcw className="w-4 h-4 transition-transform duration-500 group-hover:-rotate-180" />
-              Reset
+              <span>Reset</span>
+            </button>
+
+            {/* Mobile Hamburger Button (opens right-side drawer) */}
+            <button
+              type="button"
+              onClick={() => setDrawerOpen(true)}
+              aria-label="Open creator profile menu"
+              className="sm:hidden w-10 h-10 rounded-xl bg-sun hover:bg-butter border-2 border-ink shadow-hard-sm active:translate-x-0.5 active:translate-y-0.5 active:shadow-none flex items-center justify-center transition cursor-pointer"
+            >
+              <Menu className="w-5 h-5 text-ink" strokeWidth={2.5} />
             </button>
           </div>
         </div>
       </header>
 
-      <main className="max-w-7xl mx-auto px-6 py-10">
+      {/* Mobile Right-Side Slide-Over Drawer */}
+      {drawerOpen && (
+        <div
+          className="fixed inset-0 z-50 sm:hidden flex justify-end"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Creator details"
+        >
+          {/* Backdrop */}
+          <div
+            className="fixed inset-0 bg-ink/45 backdrop-blur-xs"
+            onClick={() => setDrawerOpen(false)}
+          />
+
+          {/* Slide-in Panel from Right */}
+          <div className="drawer-in relative z-10 w-80 max-w-[85vw] h-full bg-cream border-l-2 border-ink p-6 flex flex-col justify-between shadow-2xl">
+            <div>
+              <div className="flex items-center justify-between pb-4 border-b-2 border-ink">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-9 h-9 rounded-lg bg-sun border-2 border-ink shadow-hard-sm flex items-center justify-center">
+                    <ShieldCheck
+                      className="w-5 h-5 text-lagoon"
+                      strokeWidth={2.5}
+                    />
+                  </div>
+                  <span className="font-extrabold text-base">
+                    CreditWise AI
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setDrawerOpen(false)}
+                  aria-label="Close menu"
+                  className="w-9 h-9 rounded-lg bg-paper hover:bg-blush border-2 border-ink shadow-hard-sm flex items-center justify-center cursor-pointer"
+                >
+                  <X className="w-5 h-5" strokeWidth={2.5} />
+                </button>
+              </div>
+
+              {/* Creator Card */}
+              <div className="mt-6 rounded-2xl bg-paper border-2 border-ink shadow-hard p-4 space-y-2">
+                <p className="text-xs font-bold uppercase tracking-wider text-lagoon flex items-center gap-1.5">
+                  Built with
+                  <Heart
+                    className="heartbeat w-3.5 h-3.5 text-poppy fill-poppy"
+                    aria-label="love"
+                  />
+                  by
+                </p>
+                <h2 className="text-xl font-extrabold">{PROFILE.name}</h2>
+                <p className="text-xs font-semibold text-ink/75">
+                  {PROFILE.role}
+                </p>
+              </div>
+
+              {/* Social Links List */}
+              <div className="mt-6 space-y-2.5">
+                <p className="text-xs font-extrabold uppercase tracking-wider text-ink/70 px-1">
+                  Connect & Source Code
+                </p>
+                {SOCIALS.map((s) => (
+                  <a
+                    key={s.id}
+                    href={PROFILE.links[s.id]}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={`flex items-center justify-between px-4 py-3 rounded-xl border-2 border-ink bg-paper shadow-hard-sm font-bold text-sm transition ${s.hover}`}
+                  >
+                    <span className="flex items-center gap-3">
+                      <BrandIcon id={s.id} />
+                      {s.label}
+                    </span>
+                    <ExternalLink className="w-4 h-4 opacity-70" />
+                  </a>
+                ))}
+              </div>
+            </div>
+
+            <div className="pt-4 border-t-2 border-dashed border-ink/25 text-xs font-semibold text-ink/70 text-center">
+              Gaussian Naive Bayes • FastAPI • React
+            </div>
+          </div>
+        </div>
+      )}
+
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-10">
         <div className="mb-9">
           <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight leading-tight lg:whitespace-nowrap">
             Check how a loan application is likely to land
@@ -279,8 +415,8 @@ export default function App() {
                   <MoneyField
                     label="Loan amount"
                     value={formData.Loan_Amount}
-                    step={500}
                     onChange={(v) => setNum("Loan_Amount", v)}
+                    onBlur={() => normalizeNumOnBlur("Loan_Amount")}
                   />
                   <Stepper
                     label="Loan term"
@@ -309,26 +445,26 @@ export default function App() {
                 <MoneyField
                   label="Applicant monthly income"
                   value={formData.Applicant_Income}
-                  step={250}
                   onChange={(v) => setNum("Applicant_Income", v)}
+                  onBlur={() => normalizeNumOnBlur("Applicant_Income")}
                 />
                 <MoneyField
                   label="Coapplicant monthly income"
                   value={formData.Coapplicant_Income}
-                  step={250}
                   onChange={(v) => setNum("Coapplicant_Income", v)}
+                  onBlur={() => normalizeNumOnBlur("Coapplicant_Income")}
                 />
                 <MoneyField
                   label="Total savings"
                   value={formData.Savings}
-                  step={500}
                   onChange={(v) => setNum("Savings", v)}
+                  onBlur={() => normalizeNumOnBlur("Savings")}
                 />
                 <MoneyField
                   label="Collateral value"
                   value={formData.Collateral_Value}
-                  step={1000}
                   onChange={(v) => setNum("Collateral_Value", v)}
+                  onBlur={() => normalizeNumOnBlur("Collateral_Value")}
                 />
               </div>
 
@@ -583,7 +719,7 @@ function SectionHead({ icon: Icon, title, hint }) {
 
 const labelCls = "block text-[13px] font-bold mb-1.5";
 const shell =
-  "w-full bg-paper rounded-xl border-2 border-ink focus-within:shadow-hard-sm transition-shadow";
+  "input-shell w-full h-12 bg-paper rounded-xl border-2 border-ink focus-within:shadow-hard-sm transition-shadow";
 
 function Segmented({ label, value, options, onPick }) {
   return (
@@ -622,11 +758,11 @@ function SelectField({ label, value, onChange, options }) {
   return (
     <label className="block">
       <span className={labelCls}>{label}</span>
-      <div className={shell}>
+      <div className={`${shell} flex items-center`}>
         <select
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          className="w-full bg-transparent px-3.5 py-2.5 text-sm font-semibold outline-none cursor-pointer"
+          className="w-full h-full bg-transparent px-3.5 text-sm font-semibold outline-none cursor-pointer"
         >
           {options.map((o) => (
             <option key={o} value={o}>
@@ -639,20 +775,22 @@ function SelectField({ label, value, onChange, options }) {
   );
 }
 
-function MoneyField({ label, value, onChange, step = 1 }) {
+function MoneyField({ label, value, onChange, onBlur }) {
   return (
     <label className="block">
       <span className={labelCls}>{label}</span>
       <div className={`${shell} flex items-center`}>
-        <span className="pl-3.5 font-extrabold text-lagoon">$</span>
+        <span className="pl-3.5 font-extrabold text-lagoon select-none">$</span>
         <input
           type="number"
+          inputMode="numeric"
           min={0}
-          step={step}
-          required
+          step="any"
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          className="w-full bg-transparent px-2 py-2.5 text-sm font-bold tabular-nums outline-none"
+          onBlur={onBlur}
+          placeholder="0"
+          className="w-full h-full bg-transparent px-2 text-sm font-bold tabular-nums outline-none"
         />
       </div>
     </label>
@@ -674,7 +812,7 @@ function Stepper({
   return (
     <div>
       <span className={labelCls}>{label}</span>
-      <div className={`${shell} flex items-center justify-between p-1`}>
+      <div className={`${shell} flex items-center justify-between px-1.5`}>
         <button
           type="button"
           aria-label={`Decrease ${label}`}
